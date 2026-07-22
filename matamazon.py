@@ -1,4 +1,7 @@
 import json
+import sys
+import argparse
+
 
 class InvalidIdException(Exception):
     pass
@@ -104,6 +107,10 @@ class MatamazonSystem:
             - Must be parameterless.
             - Internal collections may be chosen freely (dict/list, etc.).
         """
+        customers = {}
+        suppliers = {}
+        products = {}
+        orders = {}
 
 
     def register_entity(self, entity, is_customer):
@@ -122,12 +129,12 @@ class MatamazonSystem:
         """
         if is_customer:
             if entity.id in self.customers:
-                raise "invalidIdException" #change to an exception object
+                raise InvalidIdException("Customer ID already exists")
 
             self.customers[entity.id] = entity
         else:
             if entity.id in self.suppliers:
-                raise "invalidIdException" #change to an exception object
+                raise InvalidIdException("Supplier ID already exists")
             self.suppliers[entity.id] = entity
 
     def add_or_update_product(self, product):
@@ -152,9 +159,9 @@ class MatamazonSystem:
         if product not in self.products:
             self.products[product.id] = product
         elif product.supplier_id != self.products[product.id].supplier_id:
-            raise "invalidIdException"
+            raise InvalidIdException("Supplier ID does not match existing product")
         elif product.supplier_id not in self.suppliers.keys():
-            raise "invalidSupplierIdException"
+            raise InvalidIdException("Supplier ID does not exist in the system")
         else:
             self.products[product.id] = product
 
@@ -219,14 +226,14 @@ class MatamazonSystem:
                 - Additional InvalidIdException conditions as required by specification.
         """
         if _id < 0 or not isinstance(_id, int):
-            raise "invalidIdException"
+            raise InvalidIdException("Invalid ID")
         if class_type in ["Customer", "Supplier", "Product"]:
             if class_type == "Customer" and (for order in self.orders.values() if order.customer_id == _id):
-                raise "invalidIdException"
+                raise InvalidIdException("Customer still has dependent orders")
             elif class_type == "Supplier" and (for order in self.orders.values() if order.supplier_id == _id):
-                raise "invalidIdException"
+                raise InvalidIdException("Supplier still has dependent orders")
             elif (for order in self.orders.values() if order.product_id == _id):
-                raise "invalidIdException"
+                raise InvalidIdException("Product still has dependent orders")
         if class_type == "Order":
             quant = self.orders[_id].quantity
             del self.orders[_id]
@@ -249,12 +256,12 @@ class MatamazonSystem:
                 - Sorted by ascending price.
                 - If no matching products exist, return an empty list.
         """
-        list: list[Product] = []
+        prod_list: prod_list[Product] = []
         for product in self.products.values():
             if query in product.name and product.quantity != 0:
                 if max_price is None or product.price <= max_price:
-                    list.append(product)
-        return sorted(list, key=lambda x: x.price)
+                    prod_list.append(product)
+        return sorted(prod_list, key=lambda x: x.price)
 
     def export_system_to_file(self, path):
         """
@@ -348,5 +355,54 @@ def load_system_from_file(path):
             elif type(obj) is Product:
                 system.add_or_update_product(obj)
     return system
-# TODO all the main part here
 
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="MataMazon System")
+    parser.add_argument('-l', '--log', type=str)
+    parser.add_argument('-o', '--output', type=str)
+    parser.add_argument('-s', '--system', type=str)
+    parser.add_argument('-os', '--output-system', type=str)
+    args, unknown = parser.parse_known_args()
+    if not args.log or not args:
+        print("Usage: python3 matamazon.py -l < matamazon_log > -s < matamazon_system > -o <output_file> -os <out_matamazon_system>")
+        sys.exit(1)
+    if unknown:
+        print("Usage: python3 matamazon.py -l < matamazon_log > -s < matamazon_system > -o <output_file> -os <out_matamazon_system>")
+        sys.exit(1)
+    try:
+        with open(args.log, 'r') as logs:
+            mtm_sys = MatamazonSystem()
+            if args.system:
+                mtm_sys = load_system_from_file(args.system)
+            for line in logs:
+                words = line.split()
+                if words[0] == "register":
+                    if words[1] == "customer":
+                        mtm_sys.register_entity(Customer(int(words[2]), words[3], words[4], words[5]), True)
+                    elif words[1] == "supplier":
+                        mtm_sys.register_entity(Supplier(int(words[2]), words[3], words[4], words[5]), False)
+                elif words[0] == "add" or words[0] == "update":
+                    mtm_sys.add_or_update_product(Product(int(words[1]), words[2], float(words[3]), int(words[4]), int(words[5])))
+                elif words[0] == "order":
+                    if not words[3]:
+                        mtm_sys.place_order(int(words[1]), int(words[2]))
+                    else:
+                        mtm_sys.place_order(int(words[1]), int(words[2]), int(words[3]))
+                elif words[0] == "remove":
+                    mtm_sys.remove_object(int(words[2]), words[1])
+                elif words[0] == "search":
+                    if not words[2]:
+                        mtm_sys.search_products(words[1])
+                    else:
+                        mtm_sys.search_products(words[1], float(words[2]))
+
+        if args.output_system:
+            mtm_sys.export_system_to_file(args.output_system)
+        if args.output:
+            with open(args.output, 'w') as out_file:
+                mtm_sys.export_orders(out_file)
+    except Exception as e:
+        print(e)
+        print("The matamazon script has encountered an error")
+        sys.exit(1)
