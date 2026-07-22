@@ -1,5 +1,5 @@
 # TODO add all imports needed here
-
+import json
 class Customer:
     """
     Represents a customer in the Matamazon system.
@@ -116,6 +116,11 @@ class MatamazonSystem:
           as long as the behaviors match the spec.
         - A parameterless constructor is required.
     """
+    #keys are the object's id and the value is the object itself
+    customers = {}
+    suppliers = {}
+    products = {}
+    orders = {}
 
     def __init__(self):
         """
@@ -125,8 +130,7 @@ class MatamazonSystem:
             - Must be parameterless.
             - Internal collections may be chosen freely (dict/list, etc.).
         """
-        # TODO implement this method if needed
-        pass
+
 
     def register_entity(self, entity, is_customer):
         """
@@ -142,8 +146,15 @@ class MatamazonSystem:
                 - If the entity ID already exists in the system (note: IDs must be unique across
                   customers AND suppliers).
         """
-        # TODO implement this method as instructed
-        pass
+        if is_customer:
+            if entity.id in self.customers:
+                raise "invalidIdException" #change to an exception object
+
+            self.customers[entity.id] = entity
+        else:
+            if entity.id in self.suppliers:
+                raise "invalidIdException" #change to an exception object
+            self.suppliers[entity.id] = entity
 
     def add_or_update_product(self, product):
         """
@@ -164,8 +175,14 @@ class MatamazonSystem:
                 - If the supplier_id does not exist in the system.
                 - If attempting to update a product but supplier_id differs from the existing product.
         """
-        # TODO implement this method as instructed
-        pass
+        if product not in self.products:
+            self.products[product.id] = product
+        elif product.supplier_id != self.products[product.id].supplier_id:
+            raise "invalidIdException"
+        elif product.supplier_id not in self.suppliers.keys():
+            raise "invalidSupplierIdException"
+        else:
+            self.products[product.id] = product
 
     def place_order(self, customer_id, product_id, quantity=1):
         """
@@ -194,8 +211,17 @@ class MatamazonSystem:
         Notes:
             - The specification assumes quantity is an integer.
         """
-        # TODO implement this method as instructed
-        pass
+        if product_id not in self.products.keys():
+            return "The product does not exist in the system"
+        elif quantity > self.products[product_id].quantity:
+            return "The quantity requested is greater than the quantity in stock"
+        else:
+            self.products[product_id].quantity -= quantity
+            order_id = len(self.orders) + 1
+            price: float = self.products[product_id].price * quantity
+            self.orders[order_id] = Order(order_id, customer_id, product_id, quantity, price)
+            return "The order has been accepted in the system"
+
 
     def remove_object(self, _id, class_type):
         """
@@ -218,8 +244,22 @@ class MatamazonSystem:
                   in the system (i.e., orders that were not removed).
                 - Additional InvalidIdException conditions as required by specification.
         """
-        # TODO implement this method as instructed
-        pass
+        if _id < 0 or not isinstance(_id, int):
+            raise "invalidIdException"
+        if class_type in ["Customer", "Supplier", "Product"]:
+            if class_type == "Customer" and (for order in self.orders.values() if order.customer_id == _id):
+                raise "invalidIdException"
+            elif class_type == "Supplier" and (for order in self.orders.values() if order.supplier_id == _id):
+                raise "invalidIdException"
+            elif (for order in self.orders.values() if order.product_id == _id):
+                raise "invalidIdException"
+        if class_type == "Order":
+            quant = self.orders[_id].quantity
+            del self.orders[_id]
+            return quant
+        else:
+            del self.products[_id]
+            return None
 
     def search_products(self, query, max_price=None):
         """
@@ -235,8 +275,12 @@ class MatamazonSystem:
                 - Sorted by ascending price.
                 - If no matching products exist, return an empty list.
         """
-        # TODO implement this method as instructed
-        pass
+        list: list[Product] = []
+        for product in self.products.values():
+            if query in product.name and product.quantity != 0:
+                if max_price is None or product.price <= max_price:
+                    list.append(product)
+        return sorted(list, key=lambda x: x.price)
 
     def export_system_to_file(self, path):
         """
@@ -253,8 +297,13 @@ class MatamazonSystem:
         Raises:
             OSError (or any file-open exception): Must be propagated to the caller.
         """
-        # TODO implement this method as instructed
-        pass
+        with open(path, "w") as f:
+            for customer in self.customers.values():
+                print(customer, file=f)
+            for supplier in self.suppliers.values():
+                print(supplier, file=f)
+            for product in self.products.values():
+                print(product, file=f)
 
     def export_orders(self, out_file):
         """
@@ -276,8 +325,15 @@ class MatamazonSystem:
         Notes:
             - The order origin city is the supplier city of the ordered product.
         """
-        # TODO implement this method as instructed
-        pass
+        city_dict = {}
+        for order in self.orders.values():
+            if not city_dict[order.supplier.city]:
+                city_dict[order.supplier.city] = [print(order)]
+            else:
+                city_dict[order.supplier.city].append(print(order))
+        for item in city_dict.items():
+            json_string = json.dumps(item)
+            out_file.write(json_string + "\n")
 
 
 def load_system_from_file(path):
@@ -300,7 +356,6 @@ def load_system_from_file(path):
     Notes:
         - The assignment hints that eval() may be used.
     """
-    # TODO implement this function as instructed
-    pass
+
 
 # TODO all the main part here
