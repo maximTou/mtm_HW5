@@ -98,6 +98,7 @@ class MatamazonSystem:
     suppliers = {}
     products = {}
     orders = {}
+    order_count = 1
 
     def __init__(self):
         """
@@ -111,6 +112,7 @@ class MatamazonSystem:
         suppliers = {}
         products = {}
         orders = {}
+        order_count = 1
 
 
     def register_entity(self, entity, is_customer):
@@ -198,9 +200,9 @@ class MatamazonSystem:
             return "The quantity requested is greater than the quantity in stock"
         else:
             self.products[product_id].quantity -= quantity
-            order_id = len(self.orders) + 1
             price: float = self.products[product_id].price * quantity
-            self.orders[order_id] = Order(order_id, customer_id, product_id, quantity, price)
+            self.orders[self.order_count] = Order(self.order_count, customer_id, product_id, quantity, price)
+            self.order_count += 1
             return "The order has been accepted in the system"
 
 
@@ -227,14 +229,14 @@ class MatamazonSystem:
         """
         if _id < 0 or not isinstance(_id, int):
             raise InvalidIdException("Invalid ID")
-        if class_type in ["Customer", "Supplier", "Product"]:
-            if class_type == "Customer" and (for order in self.orders.values() if order.customer_id == _id):
+        if class_type in ["customer", "supplier", "product"]:
+            if class_type == "customer" and any(order.customer_id == _id for order in self.orders.values()):
                 raise InvalidIdException("Customer still has dependent orders")
-            elif class_type == "Supplier" and (for order in self.orders.values() if order.supplier_id == _id):
+            elif class_type == "supplier" and any(order.supplier_id == _id for order in self.orders.values()):
                 raise InvalidIdException("Supplier still has dependent orders")
-            elif (for order in self.orders.values() if order.product_id == _id):
+            elif any(order.product_id == _id for order in self.orders.values()):
                 raise InvalidIdException("Product still has dependent orders")
-        if class_type == "Order":
+        if class_type == "order":
             quant = self.orders[_id].quantity
             del self.orders[_id]
             return quant
@@ -308,10 +310,10 @@ class MatamazonSystem:
         """
         city_dict = {}
         for order in self.orders.values():
-            if not city_dict[order.supplier.city]:
-                city_dict[order.supplier.city] = [print(order)]
+            if self.suppliers[self.products[order.product_id].supplier_id].city not in city_dict:
+                city_dict[self.suppliers[self.products[order.product_id].supplier_id].city] = [str(order)]
             else:
-                city_dict[order.supplier.city].append(print(order))
+                city_dict[self.suppliers[self.products[order.product_id].supplier_id].city].append(str(order))
         for item in city_dict.items():
             json_string = json.dumps(item)
             out_file.write(json_string + "\n")
@@ -385,14 +387,14 @@ if __name__ == "__main__":
                 elif words[0] == "add" or words[0] == "update":
                     mtm_sys.add_or_update_product(Product(int(words[1]), words[2], float(words[3]), int(words[4]), int(words[5])))
                 elif words[0] == "order":
-                    if not words[3]:
+                    if len(words) < 4:
                         mtm_sys.place_order(int(words[1]), int(words[2]))
                     else:
                         mtm_sys.place_order(int(words[1]), int(words[2]), int(words[3]))
                 elif words[0] == "remove":
                     mtm_sys.remove_object(int(words[2]), words[1])
                 elif words[0] == "search":
-                    if not words[2]:
+                    if len(words) < 3:
                         mtm_sys.search_products(words[1])
                     else:
                         mtm_sys.search_products(words[1], float(words[2]))
