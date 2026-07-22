@@ -254,26 +254,21 @@ class MatamazonSystem:
 
 
 def load_system_from_file(path):
-    """
-    Load a MatamazonSystem from an input file.
-
-    Args:
-        path (str): Path to a text file containing customers, suppliers and products.
-
-    Returns:
-        MatamazonSystem: Initialized system with the data found in the file.
-
-    Behavior:
-        - The file lines contain objects in the format produced by export_system_to_file (section 4.2).
-        - Lines may appear in any order (e.g., product lines can appear before supplier lines).
-        - Illegal lines may be ignored.
-        - If an exception occurs during the creation of any required object due to invalid data,
-          the function should stop and propagate the exception (as specified).
-
-    Notes:
-        - The assignment hints that eval() may be used.
-    """
-    # TODO implement this function as instructed
-    pass
-
+    system = MatamazonSystem()
+    with open(path, 'r') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = eval(line)
+            except (SyntaxError, NameError, TypeError):
+                continue
+            if type(obj) is Customer:
+                system.register_entity(obj, True)
+            elif type(obj) is Supplier:
+                system.register_entity(obj, False)
+            elif type(obj) is Product:
+                system.add_or_update_product(obj)
+    return system
 # TODO all the main part here
