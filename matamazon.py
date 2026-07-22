@@ -331,5 +331,22 @@ def load_system_from_file(path):
         - The assignment hints that eval() may be used.
     """
 
-
+    system = MatamazonSystem()
+    with open(path, 'r') as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = eval(line)
+            except (SyntaxError, NameError, TypeError):
+                continue
+            if type(obj) is Customer:
+                system.register_entity(obj, True)
+            elif type(obj) is Supplier:
+                system.register_entity(obj, False)
+            elif type(obj) is Product:
+                system.add_or_update_product(obj)
+    return system
 # TODO all the main part here
+
