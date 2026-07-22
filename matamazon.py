@@ -407,6 +407,6 @@ if __name__ == "__main__":
             with open(args.output, 'w') as out_file:
                 mtm_sys.export_orders(out_file)
     except Exception as e:
-        print(e)
+        
         print("The matamazon script has encountered an error")
         sys.exit(0)
