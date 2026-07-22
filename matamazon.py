@@ -314,8 +314,8 @@ class MatamazonSystem:
                 city_dict[self.suppliers[self.products[order.product_id].supplier_id].city] = [str(order)]
             else:
                 city_dict[self.suppliers[self.products[order.product_id].supplier_id].city].append(str(order))
-        for item in city_dict.items():
-            json_string = json.dumps(item)
+        for city, orders in city_dict.items():
+            json_string = json.dumps({city: orders})
             out_file.write(json_string + "\n")
 
 
