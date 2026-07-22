@@ -238,11 +238,12 @@ class MatamazonSystem:
                 raise InvalidIdException("Product still has dependent orders")
         if class_type == "order":
             quant = self.orders[_id].quantity
+            self.products[self.orders[_id].product_id].quantity += quant
             del self.orders[_id]
-            return quant
+            return
         else:
             del self.products[_id]
-            return None
+            return
 
     def search_products(self, query, max_price=None):
         """
