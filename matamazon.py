@@ -316,7 +316,7 @@ class MatamazonSystem:
                 city_dict[self.suppliers[self.products[order.product_id].supplier_id].city].append(str(order))
         for city, orders in city_dict.items():
             json_string = json.dumps({city: orders})
-            out_file.write(json_string + "\n")
+            out_file.write(json_string)
 
 
 def load_system_from_file(path):
@@ -379,6 +379,7 @@ if __name__ == "__main__":
                 mtm_sys = load_system_from_file(args.system)
             for line in logs:
                 words = line.split()
+                words = [word.replace("_", " ") for word in words]
                 if words[0] == "register":
                     if words[1] == "customer":
                         mtm_sys.register_entity(Customer(int(words[2]), words[3], words[4], words[5]), True)
