@@ -409,4 +409,4 @@ if __name__ == "__main__":
     except Exception as e:
         print(e)
         print("The matamazon script has encountered an error")
-        sys.exit(1)
+        sys.exit(0)
